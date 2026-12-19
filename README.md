@@ -16,6 +16,8 @@ A lightweight, mobile-friendly Khata and Food Point management app for recording
 
 Open `index.html` in a browser, or use the GitHub Pages workflow/configuration of your choice.
 
+App data is stored in that browser on that device; it is not synced to an account. Use **Backup lo** regularly and keep the downloaded file safe.
+
 ## Build Android APK
 
 The GitHub Actions workflow in `.github/workflows/build.yml` builds a debug APK using Capacitor. Run it from the **Actions** tab with **Run workflow**.

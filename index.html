@@ -50,15 +50,24 @@ pre{white-space:pre-wrap;font-family:ui-monospace,Menlo,monospace;background:var
 <nav id="nv"></nav><div id="m"></div>
 <script>
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=n=>Math.round((n+Number.EPSILON)*100)/100;
 let S={shop:'Mera Food Point',menu:[],orders:[],pay:[]},tab='order',cart={},cust='';
-try{S=Object.assign(S,JSON.parse(localStorage.getItem('fp')||'{}'))}catch(e){}
-const save=()=>{try{localStorage.setItem('fp',JSON.stringify(S))}catch(e){}};
+const validData=data=>{
+  const record=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
+  return record(data)&&typeof data.shop==='string'&&Array.isArray(data.menu)&&Array.isArray(data.orders)&&Array.isArray(data.pay)
+    &&data.menu.every(m=>record(m)&&m.id!=null&&typeof m.n==='string'&&m.n.length>0&&Number.isFinite(m.p)&&m.p>0&&(m.s==null||(Number.isFinite(m.s)&&m.s>=0)))
+    &&data.orders.every(o=>record(o)&&typeof o.c==='string'&&Number.isFinite(o.tot)&&o.tot>=0&&Array.isArray(o.items)&&typeof o.paid==='boolean'&&(o.due==null||(Number.isFinite(o.due)&&o.due>=0&&o.due<=o.tot&&(!o.paid||o.due===0)))&&o.items.every(i=>record(i)&&typeof i.n==='string'&&i.n.length>0&&Number.isFinite(i.p)&&i.p>0&&Number.isFinite(i.q)&&i.q>0))
+    &&data.pay.every(p=>record(p)&&typeof p.c==='string'&&Number.isFinite(p.a)&&p.a>0&&typeof p.d==='string');
+};
+let loadError='';
+try{const stored=localStorage.getItem('fp');if(stored){const data=JSON.parse(stored);if(!validData(data))throw new Error('Invalid saved data');S=Object.assign(S,data)}}catch(e){loadError='Saved data parhi nahi ja saki. Backup file se data wapis laane ki koshish karein.'}
+const save=()=>{try{localStorage.setItem('fp',JSON.stringify(S))}catch(e){alert('Data device par save nahi ho saka. Browser storage full ya disabled ho sakti hai; backup lein.')}};
 const today=()=>new Date().toLocaleDateString('en-CA'),uid=()=>Date.now()+Math.random().toString(16).slice(2,6);
 const hue=n=>[...n].reduce((a,c)=>a+c.charCodeAt(0),0)*47%360,av=n=>`<i class=av style="background:hsl(${hue(n)} 65% 48%)">${esc(n[0].toUpperCase())}</i>`;
 const find=i=>S.menu.find(m=>m.id==i);
-const total=()=>Object.entries(cart).reduce((a,[i,q])=>a+find(i).p*q,0);
-function orderDue(o){return o.due!=null?+o.due:(o.paid?0:o.tot)}
-function bal(){const b={};S.orders.forEach(o=>{const d=orderDue(o);if(d>0)b[o.c]=(b[o.c]||0)+d});S.pay.forEach(p=>b[p.c]=(b[p.c]||0)-p.a);return Object.entries(b).filter(e=>e[1]>0)}
+const total=()=>money(Object.entries(cart).reduce((a,[i,q])=>a+find(i).p*q,0));
+function orderDue(o){return money(o.due!=null?+o.due:(o.paid?0:o.tot))}
+function bal(){const b={};S.orders.forEach(o=>{const d=orderDue(o);if(d>0)b[o.c]=money((b[o.c]||0)+d)});S.pay.forEach(p=>b[p.c]=money((b[p.c]||0)-p.a));return Object.entries(b).filter(e=>e[1]>0)}
 function go(t){tab=t;draw()}
 function rename(){const n=prompt('Dukan ka naam:',S.shop);if(n){S.shop=n;save();draw()}}
 function add(i,d){const m=find(i),q=(cart[i]||0)+d;if(q<=0)delete cart[i];else if(m.s!=null&&q>m.s)alert('Stock khatam: sirf '+m.s+' bachay hain');else cart[i]=q;draw()}
@@ -79,19 +88,23 @@ function order(paid){
   const o={id:uid(),d:today(),h:new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}),c:cust||'Walk-in',items,tot:total(),paid:paid||due===0,due};
   S.orders.push(o);save();cart={};cust='';draw();receipt(o)
 }
-function rtext(o){const d=orderDue(o);return `${S.shop}\n${o.d} ${o.h}\nCustomer: ${o.c}\n------------\n`+o.items.map(i=>`${i.n} x${i.q}  Rs ${i.p*i.q}`).join('\n')+`\n------------\nTotal: Rs ${o.tot}\nPaid: Rs ${o.tot-d}\n${d?'BAQAYA: Rs '+d:'PAID'}\nShukriya!`}
+function rtext(o){const d=orderDue(o);return `${S.shop}\n${o.d} ${o.h}\nCustomer: ${o.c}\n------------\n`+o.items.map(i=>`${i.n} x${i.q}  Rs ${money(i.p*i.q)}`).join('\n')+`\n------------\nTotal: Rs ${money(o.tot)}\nPaid: Rs ${money(o.tot-d)}\n${d?'BAQAYA: Rs '+d:'PAID'}\nShukriya!`}
 let RT='';
 function receipt(o){RT=rtext(o);const m=document.getElementById('m');m.style.display='flex';
   m.innerHTML=`<div><h2>Receipt</h2><pre>${esc(RT)}</pre><div class=grid><button onclick="window.open('https://wa.me/?text='+encodeURIComponent(RT))">WhatsApp</button><button class=o onclick="print()">Print</button></div><button class=g style="width:100%;margin-top:8px" onclick="document.getElementById('m').style.display='none'">Band karo</button></div>`}
-function addItem(){const n=nn.value.trim(),p=+np.value,s=ns.value.trim();if(!n||!(p>0))return alert('Naam aur qeemat likhein');
-  S.menu.push({id:uid(),n,p,s:s===''?null:+s});save();draw()}
+function addItem(){const n=nn.value.trim(),p=money(Number(np.value)),s=ns.value.trim(),stock=s===''?null:Number(s);if(!n||!Number.isFinite(p)||p<=0)return alert('Naam aur qeemat likhein');
+  if(stock!==null&&(!Number.isFinite(stock)||stock<0))return alert('Stock zero ya us se zyada likhein');
+  S.menu.push({id:uid(),n,p,s:stock});save();draw()}
 function delItem(i){if(confirm('Item hata dein?')){S.menu=S.menu.filter(m=>m.id!=i);delete cart[i];save();draw()}}
-function setStock(i,v){find(i).s=v===''?null:+v;save();al()}
+function setStock(i,v){const stock=v===''?null:Number(v);if(stock!==null&&(!Number.isFinite(stock)||stock<0)){alert('Stock zero ya us se zyada likhein');draw();return}find(i).s=stock;save();draw()}
 let KB=[];
-function got(k){const c=KB[k][0],a=+prompt('Kitni raqam mili? (Rs)');if(a>0){S.pay.push({c,a,d:today()});save();draw()}}
+function got(k){const [c,b]=KB[k],entered=prompt(`Kitni raqam mili? (Rs ${b} baqaya)`);if(entered===null)return;if(!entered.trim())return alert('Raqam likhein');const a=money(Number(entered));if(!Number.isFinite(a)||a<=0||a>b)return alert('Raqam zero se zyada aur baqaya se kam ya barabar honi chahiye');S.pay.push({c,a,d:today()});save();draw()}
 function remind(k){const [c,b]=KB[k];window.open('https://wa.me/?text='+encodeURIComponent(`Assalam o Alaikum ${c}, ${S.shop} ka aap ke zimme Rs ${b} baqaya hai. Meherbani karke ada kar dein. Shukriya!`))}
 function backup(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='foodpoint-backup.json';a.click()}
-function restore(f){const r=new FileReader();r.onload=()=>{try{S=Object.assign(S,JSON.parse(r.result));save();draw()}catch(e){alert('File sahi nahi')}};r.readAsText(f)}
+function restore(f){if(!f)return;const r=new FileReader();r.onload=()=>{try{
+  const data=JSON.parse(r.result);if(!validData(data))throw new Error('Invalid backup');
+  S=Object.assign(S,data);save();draw()
+  }catch(e){alert('Backup file sahi nahi hai')}};r.onerror=()=>alert('File parhi nahi ja saki');r.readAsText(f)}
 function al(){const l=S.menu.filter(m=>m.s!=null&&m.s<=5);document.getElementById('al').innerHTML=l.length?`<div class=alert>⚠️ Stock kam: ${l.map(m=>esc(m.n)+' ('+m.s+')').join(', ')}</div>`:''}
 function vOrder(){
   const g=S.menu.map(m=>{const q=cart[m.id]||0;return `<button class="it ${q?'on':''}" ${m.s!=null&&m.s<=0?'disabled':''} onclick="add('${m.id}',1)">${av(m.n)}<span>${esc(m.n)}<small>Rs ${m.p}${m.s!=null?' • '+m.s+' bachay':''}</small></span>${q?`<b>${q}</b>`:''}</button>`}).join('');
@@ -102,7 +115,7 @@ function vOrder(){
 function vMenu(){return `<h2>Naya item</h2><div class=card><input id=nn placeholder="Item ka naam (jaise Zinger Burger)"><input id=np type=number placeholder="Qeemat (Rs)"><input id=ns type=number placeholder="Stock (khali = ginti nahi)"><button style="width:100%" onclick="addItem()">Add karo</button></div><h2>Mojooda menu</h2>`+
   (S.menu.map(m=>`<div class=card><div class=row><span class=row>${av(m.n)}<b>${esc(m.n)}</b></span><b>Rs ${m.p}</b></div><div class=row><label class=mut>Stock <input type=number value="${m.s==null?'':m.s}" style="width:90px" onchange="setStock('${m.id}',this.value)"></label><button class=r onclick="delItem('${m.id}')">Hatao</button></div></div>`).join('')||'<p class=e>Abhi koi item nahi.</p>')}
 function vKhata(){const b=KB=bal();return `<h2>Baqaya (udhaar)</h2>`+(b.map(([c,a],k)=>`<div class=card><div class=row><b>${esc(c)}</b><span class=big>Rs ${a}</span></div><div class=grid><button onclick="got(${k})">Raqam mili</button><button class=o onclick="remind(${k})">WhatsApp yaad-dehani</button></div></div>`).join('')||'<p class=e>Koi baqaya nahi 🎉</p>')+`<p class=mut>Kul baqaya: Rs ${b.reduce((x,y)=>x+y[1],0)}</p>`}
-function vHisaab(){const o=S.orders.filter(x=>x.d==today()),s=o.reduce((a,x)=>a+x.tot,0),cash=o.reduce((a,x)=>a+(x.tot-orderDue(x)),0)+S.pay.filter(p=>p.d==today()).reduce((a,p)=>a+p.a,0),due=o.reduce((a,x)=>a+orderDue(x),0),top={};
+function vHisaab(){const o=S.orders.filter(x=>x.d==today()),s=money(o.reduce((a,x)=>a+x.tot,0)),cash=money(o.reduce((a,x)=>a+(x.tot-orderDue(x)),0)+S.pay.filter(p=>p.d==today()).reduce((a,p)=>a+p.a,0)),due=money(o.reduce((a,x)=>a+orderDue(x),0)),top={};
   o.forEach(x=>x.items.forEach(i=>top[i.n]=(top[i.n]||0)+i.q));
   return `<h2>Aaj ka hisaab (${today()})</h2><div class=grid><div class="st s1"><span>Kul bikri</span><div class=big>Rs ${s}</div></div><div class="st s2"><span>Cash mila</span><div class=big>Rs ${cash}</div></div><div class="st s3"><span>Orders</span><div class=big>${o.length}</div></div><div class="st s4"><span>Aaj ka baqaya</span><div class=big>Rs ${due}</div></div></div>
   <h2>Sab se zyada bikay</h2><div class=card>${Object.entries(top).sort((a,b)=>b[1]-a[1]).map(([n,q])=>`<div class=row><span>${esc(n)}</span><b>${q}</b></div>`).join('')||'<span class=mut>Abhi koi order nahi</span>'}</div>
@@ -113,7 +126,7 @@ function draw(){
   const T=[['order','🧾','Order'],['menu','🍔','Menu'],['khata','📒','Baqaya'],['hisaab','📊','Hisaab']];
   document.getElementById('nv').innerHTML=T.map(t=>`<button class="${tab==t[0]?'on':''}" onclick="go('${t[0]}')"><span>${t[1]}</span>${t[2]}</button>`).join('');
   document.getElementById('v').innerHTML={order:vOrder,menu:vMenu,khata:vKhata,hisaab:vHisaab}[tab]();al()}
-draw();
+draw();if(loadError)alert(loadError);
 </script>
 </body>
 </html>
