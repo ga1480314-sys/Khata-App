@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ur">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Food Point Manager</title>
+<style>
+:root{--bg:#f4f6f5;--card:#fff;--tx:#14201a;--mut:#6b7a72;--pri:#16a34a;--line:#e6ebe8;--sh:0 4px 14px #0a2e1a14}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1512;--card:#18211c;--tx:#e8f0ec;--mut:#93a59b;--line:#26332c;--sh:0 4px 14px #0006}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--tx);padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+header{background:linear-gradient(135deg,#22c55e,#0e7a37 60%,#065f2c);color:#fff;padding:calc(18px + env(safe-area-inset-top)) 18px 28px;display:flex;justify-content:space-between;align-items:center;border-radius:0 0 28px 28px;box-shadow:0 8px 24px #0e7a3744}
+h1{font-size:22px;margin:0}.sub{opacity:.85;font-size:13px;margin-top:3px}
+h2{font-size:13px;margin:22px 4px 8px;color:var(--mut);text-transform:uppercase;letter-spacing:.9px}
+main{padding:14px;max-width:640px;margin:auto}
+button,input{font:inherit}
+input{width:100%;padding:13px 14px;border:1.5px solid var(--line);border-radius:12px;margin:5px 0;background:var(--card);color:var(--tx);outline:0;transition:.15s}
+input:focus{border-color:var(--pri);box-shadow:0 0 0 4px #16a34a22}
+button{border:0;border-radius:12px;padding:12px 16px;background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;font-weight:700;box-shadow:0 3px 10px #16a34a40;transition:transform .1s}
+button:active{transform:scale(.95)}
+button.g{background:var(--line);color:var(--tx);box-shadow:none}header button.g{background:#ffffff2e;color:#fff}
+button.r{background:linear-gradient(135deg,#f87171,#dc2626);box-shadow:0 3px 10px #dc262640}
+button.o{background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#3b2a00;box-shadow:0 3px 10px #f59e0b40}
+.card{background:var(--card);border-radius:18px;padding:14px;margin:10px 0;box-shadow:var(--sh);border:1px solid var(--line)}
+hr{border:0;border-top:1.5px dashed var(--line);margin:10px 0}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.it{position:relative;display:flex;align-items:center;gap:10px;background:var(--card);color:var(--tx);border:2px solid var(--line);text-align:left;padding:12px;border-radius:16px;box-shadow:var(--sh);font-weight:600;line-height:1.25}
+.it small{display:block;color:var(--mut);font-weight:500;font-size:12px}.it.on{border-color:var(--pri);background:#16a34a14}.it:disabled{opacity:.4}
+.it b{position:absolute;top:-8px;right:-6px;background:#ef4444;color:#fff;border-radius:99px;padding:2px 9px;font-size:13px;box-shadow:0 2px 6px #0004}
+.av{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;color:#fff;font-style:normal;font-weight:800;font-size:18px;flex:none}
+.alert{background:#fef3c7;color:#92400e;margin:12px 14px 0;padding:11px 14px;font-size:14px;border-radius:14px;border:1px solid #fde68a}
+.e{color:var(--mut);text-align:center;padding:24px 0}.big{font-size:24px;font-weight:800}.mut{color:var(--mut);font-size:13px}
+.st{border-radius:18px;padding:14px;color:#fff;box-shadow:var(--sh)}.st span{opacity:.9;font-size:13px}.st .big{margin-top:2px}
+.s1{background:linear-gradient(135deg,#22c55e,#15803d)}.s2{background:linear-gradient(135deg,#3b82f6,#1d4ed8)}
+.s3{background:linear-gradient(135deg,#a855f7,#7e22ce)}.s4{background:linear-gradient(135deg,#fb923c,#ea580c)}
+nav{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));display:flex;background:var(--card);border-radius:22px;box-shadow:0 8px 30px #0003;padding:6px;border:1px solid var(--line)}
+nav button{flex:1;background:none;color:var(--mut);box-shadow:none;padding:8px 2px;font-size:11px;border-radius:16px}nav button span{display:block;font-size:21px}
+nav button.on{background:#16a34a22;color:var(--pri)}
+#m{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(4px)}
+#m>div{background:var(--card);border-radius:22px;padding:18px;max-width:360px;width:100%;max-height:90vh;overflow:auto;animation:pop .2s}
+@keyframes pop{from{transform:scale(.9);opacity:0}}
+pre{white-space:pre-wrap;font-family:ui-monospace,Menlo,monospace;background:var(--bg);padding:14px;border-radius:14px;border:2px dashed var(--line);font-size:14px}
+@media print{body *{visibility:hidden}#m,#m *{visibility:visible}#m{position:absolute;background:none}#m button{display:none}}
+</style>
+</head>
+<body>
+<header><div><h1 id="shop"></h1><div class="sub" id="dt"></div></div><button class="g" onclick="rename()">✏️ Naam</button></header>
+<div id="al"></div><main id="v"></main>
+<nav id="nv"></nav><div id="m"></div>
+<script>
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let S={shop:'Mera Food Point',menu:[],orders:[],pay:[]},tab='order',cart={},cust='';
+try{S=Object.assign(S,JSON.parse(localStorage.getItem('fp')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('fp',JSON.stringify(S))}catch(e){}};
+const today=()=>new Date().toLocaleDateString('en-CA'),uid=()=>Date.now()+Math.random().toString(16).slice(2,6);
+const hue=n=>[...n].reduce((a,c)=>a+c.charCodeAt(0),0)*47%360,av=n=>`<i class=av style="background:hsl(${hue(n)} 65% 48%)">${esc(n[0].toUpperCase())}</i>`;
+const find=i=>S.menu.find(m=>m.id==i);
+const total=()=>Object.entries(cart).reduce((a,[i,q])=>a+find(i).p*q,0);
+function bal(){const b={};S.orders.forEach(o=>{if(!o.paid)b[o.c]=(b[o.c]||0)+o.tot});S.pay.forEach(p=>b[p.c]=(b[p.c]||0)-p.a);return Object.entries(b).filter(e=>e[1]>0)}
+function go(t){tab=t;draw()}
+function rename(){const n=prompt('Dukan ka naam:',S.shop);if(n){S.shop=n;save();draw()}}
+function add(i,d){const m=find(i),q=(cart[i]||0)+d;if(q<=0)delete cart[i];else if(m.s!=null&&q>m.s)alert('Stock khatam: sirf '+m.s+' bachay hain');else cart[i]=q;draw()}
+function order(paid){
+  cust=document.getElementById('c')?document.getElementById('c').value.trim():cust;
+  if(!Object.keys(cart).length)return alert('Pehle items chunein');
+  if(!paid&&!cust)return alert('Baqaya ke liye customer ka naam likhein');
+  const items=Object.entries(cart).map(([i,q])=>{const m=find(i);m.s!=null&&(m.s-=q);return{n:m.n,p:m.p,q}});
+  const o={id:uid(),d:today(),h:new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}),c:cust||'Walk-in',items,tot:total(),paid};
+  S.orders.push(o);save();cart={};cust='';draw();receipt(o)
+}
+function rtext(o){return `${S.shop}\n${o.d} ${o.h}\nCustomer: ${o.c}\n------------\n`+o.items.map(i=>`${i.n} x${i.q}  Rs ${i.p*i.q}`).join('\n')+`\n------------\nTotal: Rs ${o.tot}\n${o.paid?'Paid':'BAQAYA (baqi)'}\nShukriya!`}
+let RT='';
+function receipt(o){RT=rtext(o);const m=document.getElementById('m');m.style.display='flex';
+  m.innerHTML=`<div><h2>Receipt</h2><pre>${esc(RT)}</pre><div class=grid><button onclick="window.open('https://wa.me/?text='+encodeURIComponent(RT))">WhatsApp</button><button class=o onclick="print()">Print</button></div><button class=g style="width:100%;margin-top:8px" onclick="document.getElementById('m').style.display='none'">Band karo</button></div>`}
+function addItem(){const n=nn.value.trim(),p=+np.value,s=ns.value.trim();if(!n||!(p>0))return alert('Naam aur qeemat likhein');
+  S.menu.push({id:uid(),n,p,s:s===''?null:+s});save();draw()}
+function delItem(i){if(confirm('Item hata dein?')){S.menu=S.menu.filter(m=>m.id!=i);delete cart[i];save();draw()}}
+function setStock(i,v){find(i).s=v===''?null:+v;save();al()}
+let KB=[];
+function got(k){const c=KB[k][0],a=+prompt('Kitni raqam mili? (Rs)');if(a>0){S.pay.push({c,a,d:today()});save();draw()}}
+function remind(k){const [c,b]=KB[k];window.open('https://wa.me/?text='+encodeURIComponent(`Assalam o Alaikum ${c}, ${S.shop} ka aap ke zimme Rs ${b} baqaya hai. Meherbani karke ada kar dein. Shukriya!`))}
+function backup(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='foodpoint-backup.json';a.click()}
+function restore(f){const r=new FileReader();r.onload=()=>{try{S=Object.assign(S,JSON.parse(r.result));save();draw()}catch(e){alert('File sahi nahi')}};r.readAsText(f)}
+function al(){const l=S.menu.filter(m=>m.s!=null&&m.s<=5);document.getElementById('al').innerHTML=l.length?`<div class=alert>⚠️ Stock kam: ${l.map(m=>esc(m.n)+' ('+m.s+')').join(', ')}</div>`:''}
+function vOrder(){
+  const g=S.menu.map(m=>{const q=cart[m.id]||0;return `<button class="it ${q?'on':''}" ${m.s!=null&&m.s<=0?'disabled':''} onclick="add('${m.id}',1)">${av(m.n)}<span>${esc(m.n)}<small>Rs ${m.p}${m.s!=null?' • '+m.s+' bachay':''}</small></span>${q?`<b>${q}</b>`:''}</button>`}).join('');
+  if(!g)return '<p class=e>Pehle "Menu" tab mein items add karein.</p>';
+  const L=Object.entries(cart).map(([i,q])=>{const m=find(i);return `<div class=row><span>${esc(m.n)} × ${q}</span><span>Rs ${m.p*q} <button class=g onclick="add('${i}',-1)">−</button></span></div>`}).join('');
+  return `<h2>Naya order</h2><div class=grid>${g}</div><div class=card>${L||'<span class=mut>Items par tap karein</span>'}<hr><div class=row><b>Total</b><span class=big>Rs ${total()}</span></div>
+  <input id=c placeholder="Customer ka naam (baqaya ke liye zaroori)" value="${esc(cust)}"><div class=grid><button onclick="order(true)">Paid ✓</button><button class=o onclick="order(false)">Baqaya</button></div></div>`}
+function vMenu(){return `<h2>Naya item</h2><div class=card><input id=nn placeholder="Item ka naam (jaise Zinger Burger)"><input id=np type=number placeholder="Qeemat (Rs)"><input id=ns type=number placeholder="Stock (khali = ginti nahi)"><button style="width:100%" onclick="addItem()">Add karo</button></div><h2>Mojooda menu</h2>`+
+  (S.menu.map(m=>`<div class=card><div class=row><span class=row>${av(m.n)}<b>${esc(m.n)}</b></span><b>Rs ${m.p}</b></div><div class=row><label class=mut>Stock <input type=number value="${m.s==null?'':m.s}" style="width:90px" onchange="setStock('${m.id}',this.value)"></label><button class=r onclick="delItem('${m.id}')">Hatao</button></div></div>`).join('')||'<p class=e>Abhi koi item nahi.</p>')}
+function vKhata(){const b=KB=bal();return `<h2>Baqaya (udhaar)</h2>`+(b.map(([c,a],k)=>`<div class=card><div class=row><b>${esc(c)}</b><span class=big>Rs ${a}</span></div><div class=grid><button onclick="got(${k})">Raqam mili</button><button class=o onclick="remind(${k})">WhatsApp yaad-dehani</button></div></div>`).join('')||'<p class=e>Koi baqaya nahi 🎉</p>')+`<p class=mut>Kul baqaya: Rs ${b.reduce((x,y)=>x+y[1],0)}</p>`}
+function vHisaab(){const o=S.orders.filter(x=>x.d==today()),s=o.reduce((a,x)=>a+x.tot,0),cash=o.filter(x=>x.paid).reduce((a,x)=>a+x.tot,0)+S.pay.filter(p=>p.d==today()).reduce((a,p)=>a+p.a,0),top={};
+  o.forEach(x=>x.items.forEach(i=>top[i.n]=(top[i.n]||0)+i.q));
+  return `<h2>Aaj ka hisaab (${today()})</h2><div class=grid><div class="st s1"><span>Kul bikri</span><div class=big>Rs ${s}</div></div><div class="st s2"><span>Cash mila</span><div class=big>Rs ${cash}</div></div><div class="st s3"><span>Orders</span><div class=big>${o.length}</div></div><div class="st s4"><span>Aaj ka baqaya</span><div class=big>Rs ${s-o.filter(x=>x.paid).reduce((a,x)=>a+x.tot,0)}</div></div></div>
+  <h2>Sab se zyada bikay</h2><div class=card>${Object.entries(top).sort((a,b)=>b[1]-a[1]).map(([n,q])=>`<div class=row><span>${esc(n)}</span><b>${q}</b></div>`).join('')||'<span class=mut>Abhi koi order nahi</span>'}</div>
+  <h2>Orders</h2>${o.slice().reverse().map(x=>`<div class=card><div class=row><b>${esc(x.c)}</b><span>Rs ${x.tot} ${x.paid?'✓':'(baqaya)'}</span></div><span class=mut>${x.h} • ${x.items.map(i=>esc(i.n)+'×'+i.q).join(', ')}</span></div>`).join('')}
+  <h2>Backup</h2><div class=grid><button class=g onclick="backup()">Backup lo</button><label class=g style="padding:11px;border-radius:10px;text-align:center;background:#e5e7eb;font-weight:600">Wapis lao<input type=file hidden accept=".json" onchange="restore(this.files[0])"></label></div>`}
+function draw(){
+  document.getElementById('shop').textContent='🍽️ '+S.shop;document.getElementById('dt').textContent=new Date().toLocaleDateString([],{weekday:'long',day:'numeric',month:'long'});
+  const T=[['order','🧾','Order'],['menu','🍔','Menu'],['khata','📒','Baqaya'],['hisaab','📊','Hisaab']];
+  document.getElementById('nv').innerHTML=T.map(t=>`<button class="${tab==t[0]?'on':''}" onclick="go('${t[0]}')"><span>${t[1]}</span>${t[2]}</button>`).join('');
+  document.getElementById('v').innerHTML={order:vOrder,menu:vMenu,khata:vKhata,hisaab:vHisaab}[tab]();al()}
+draw();
+</script>
+</body>
+</html>

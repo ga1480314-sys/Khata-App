@@ -1,0 +1,51 @@
+# GitHub par is file ka path: .github/workflows/build.yml
+# Repo mein sirf 2 cheezein chahiye: index.html aur yeh file.
+
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:        # Actions tab se "Run workflow" button bhi chalega
+
+permissions:
+  contents: read
+
+env:
+  APP_NAME: Food Point            # phone mein app ka naam
+  APP_ID: com.helpfulapp.foodpoint # chhote huroof, koi space nahi
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Android project banao (Capacitor)
+        run: |
+          mkdir -p www
+          cp index.html www/index.html
+          npm init -y
+          npm install @capacitor/core@8 @capacitor/cli@8 @capacitor/android@8
+          npx cap init "$APP_NAME" "$APP_ID" --web-dir=www
+          npx cap add android
+          npx cap sync android
+
+      - name: APK compile karo
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon
+
+      - name: APK download ke liye save karo
+        uses: actions/upload-artifact@v7
+        with:
+          name: FoodPoint-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
