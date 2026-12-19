@@ -4,7 +4,7 @@ A lightweight, mobile-friendly Khata and Food Point management app for recording
 
 ## Features
 
-- Create paid or unpaid orders
+- Create paid orders or partially/fully unpaid orders
 - Maintain customer balances (khata)
 - Send WhatsApp balance reminders
 - Track menu items and stock

@@ -21,6 +21,7 @@ button:active{transform:scale(.95)}
 button.g{background:var(--line);color:var(--tx);box-shadow:none}header button.g{background:#ffffff2e;color:#fff}
 button.r{background:linear-gradient(135deg,#f87171,#dc2626);box-shadow:0 3px 10px #dc262640}
 button.o{background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#3b2a00;box-shadow:0 3px 10px #f59e0b40}
+.backup-actions{align-items:stretch}.file-btn{display:flex;align-items:center;justify-content:center;min-height:44px;padding:12px;border-radius:12px;background:var(--line);color:var(--tx);font-weight:700;cursor:pointer}
 .card{background:var(--card);border-radius:18px;padding:14px;margin:10px 0;box-shadow:var(--sh);border:1px solid var(--line)}
 hr{border:0;border-top:1.5px dashed var(--line);margin:10px 0}
 .row{display:flex;justify-content:space-between;align-items:center;gap:10px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -56,7 +57,8 @@ const today=()=>new Date().toLocaleDateString('en-CA'),uid=()=>Date.now()+Math.r
 const hue=n=>[...n].reduce((a,c)=>a+c.charCodeAt(0),0)*47%360,av=n=>`<i class=av style="background:hsl(${hue(n)} 65% 48%)">${esc(n[0].toUpperCase())}</i>`;
 const find=i=>S.menu.find(m=>m.id==i);
 const total=()=>Object.entries(cart).reduce((a,[i,q])=>a+find(i).p*q,0);
-function bal(){const b={};S.orders.forEach(o=>{if(!o.paid)b[o.c]=(b[o.c]||0)+o.tot});S.pay.forEach(p=>b[p.c]=(b[p.c]||0)-p.a);return Object.entries(b).filter(e=>e[1]>0)}
+function orderDue(o){return o.due!=null?+o.due:(o.paid?0:o.tot)}
+function bal(){const b={};S.orders.forEach(o=>{const d=orderDue(o);if(d>0)b[o.c]=(b[o.c]||0)+d});S.pay.forEach(p=>b[p.c]=(b[p.c]||0)-p.a);return Object.entries(b).filter(e=>e[1]>0)}
 function go(t){tab=t;draw()}
 function rename(){const n=prompt('Dukan ka naam:',S.shop);if(n){S.shop=n;save();draw()}}
 function add(i,d){const m=find(i),q=(cart[i]||0)+d;if(q<=0)delete cart[i];else if(m.s!=null&&q>m.s)alert('Stock khatam: sirf '+m.s+' bachay hain');else cart[i]=q;draw()}
@@ -64,11 +66,20 @@ function order(paid){
   cust=document.getElementById('c')?document.getElementById('c').value.trim():cust;
   if(!Object.keys(cart).length)return alert('Pehle items chunein');
   if(!paid&&!cust)return alert('Baqaya ke liye customer ka naam likhein');
+  let due=0;
+  if(!paid){
+    const orderTotal=total();
+    const entered=prompt('Kitni raqam baqaya likhni hai? (Rs)',String(orderTotal));
+    if(entered===null)return;
+    if(!entered.trim())return alert('Baqaya ki raqam likhein');
+    due=Number(entered);
+    if(!Number.isFinite(due)||due<=0||due>orderTotal)return alert('Sahi baqaya amount likhein');
+  }
   const items=Object.entries(cart).map(([i,q])=>{const m=find(i);m.s!=null&&(m.s-=q);return{n:m.n,p:m.p,q}});
-  const o={id:uid(),d:today(),h:new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}),c:cust||'Walk-in',items,tot:total(),paid};
+  const o={id:uid(),d:today(),h:new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}),c:cust||'Walk-in',items,tot:total(),paid:paid||due===0,due};
   S.orders.push(o);save();cart={};cust='';draw();receipt(o)
 }
-function rtext(o){return `${S.shop}\n${o.d} ${o.h}\nCustomer: ${o.c}\n------------\n`+o.items.map(i=>`${i.n} x${i.q}  Rs ${i.p*i.q}`).join('\n')+`\n------------\nTotal: Rs ${o.tot}\n${o.paid?'Paid':'BAQAYA (baqi)'}\nShukriya!`}
+function rtext(o){const d=orderDue(o);return `${S.shop}\n${o.d} ${o.h}\nCustomer: ${o.c}\n------------\n`+o.items.map(i=>`${i.n} x${i.q}  Rs ${i.p*i.q}`).join('\n')+`\n------------\nTotal: Rs ${o.tot}\nPaid: Rs ${o.tot-d}\n${d?'BAQAYA: Rs '+d:'PAID'}\nShukriya!`}
 let RT='';
 function receipt(o){RT=rtext(o);const m=document.getElementById('m');m.style.display='flex';
   m.innerHTML=`<div><h2>Receipt</h2><pre>${esc(RT)}</pre><div class=grid><button onclick="window.open('https://wa.me/?text='+encodeURIComponent(RT))">WhatsApp</button><button class=o onclick="print()">Print</button></div><button class=g style="width:100%;margin-top:8px" onclick="document.getElementById('m').style.display='none'">Band karo</button></div>`}
@@ -91,12 +102,12 @@ function vOrder(){
 function vMenu(){return `<h2>Naya item</h2><div class=card><input id=nn placeholder="Item ka naam (jaise Zinger Burger)"><input id=np type=number placeholder="Qeemat (Rs)"><input id=ns type=number placeholder="Stock (khali = ginti nahi)"><button style="width:100%" onclick="addItem()">Add karo</button></div><h2>Mojooda menu</h2>`+
   (S.menu.map(m=>`<div class=card><div class=row><span class=row>${av(m.n)}<b>${esc(m.n)}</b></span><b>Rs ${m.p}</b></div><div class=row><label class=mut>Stock <input type=number value="${m.s==null?'':m.s}" style="width:90px" onchange="setStock('${m.id}',this.value)"></label><button class=r onclick="delItem('${m.id}')">Hatao</button></div></div>`).join('')||'<p class=e>Abhi koi item nahi.</p>')}
 function vKhata(){const b=KB=bal();return `<h2>Baqaya (udhaar)</h2>`+(b.map(([c,a],k)=>`<div class=card><div class=row><b>${esc(c)}</b><span class=big>Rs ${a}</span></div><div class=grid><button onclick="got(${k})">Raqam mili</button><button class=o onclick="remind(${k})">WhatsApp yaad-dehani</button></div></div>`).join('')||'<p class=e>Koi baqaya nahi 🎉</p>')+`<p class=mut>Kul baqaya: Rs ${b.reduce((x,y)=>x+y[1],0)}</p>`}
-function vHisaab(){const o=S.orders.filter(x=>x.d==today()),s=o.reduce((a,x)=>a+x.tot,0),cash=o.filter(x=>x.paid).reduce((a,x)=>a+x.tot,0)+S.pay.filter(p=>p.d==today()).reduce((a,p)=>a+p.a,0),top={};
+function vHisaab(){const o=S.orders.filter(x=>x.d==today()),s=o.reduce((a,x)=>a+x.tot,0),cash=o.reduce((a,x)=>a+(x.tot-orderDue(x)),0)+S.pay.filter(p=>p.d==today()).reduce((a,p)=>a+p.a,0),due=o.reduce((a,x)=>a+orderDue(x),0),top={};
   o.forEach(x=>x.items.forEach(i=>top[i.n]=(top[i.n]||0)+i.q));
-  return `<h2>Aaj ka hisaab (${today()})</h2><div class=grid><div class="st s1"><span>Kul bikri</span><div class=big>Rs ${s}</div></div><div class="st s2"><span>Cash mila</span><div class=big>Rs ${cash}</div></div><div class="st s3"><span>Orders</span><div class=big>${o.length}</div></div><div class="st s4"><span>Aaj ka baqaya</span><div class=big>Rs ${s-o.filter(x=>x.paid).reduce((a,x)=>a+x.tot,0)}</div></div></div>
+  return `<h2>Aaj ka hisaab (${today()})</h2><div class=grid><div class="st s1"><span>Kul bikri</span><div class=big>Rs ${s}</div></div><div class="st s2"><span>Cash mila</span><div class=big>Rs ${cash}</div></div><div class="st s3"><span>Orders</span><div class=big>${o.length}</div></div><div class="st s4"><span>Aaj ka baqaya</span><div class=big>Rs ${due}</div></div></div>
   <h2>Sab se zyada bikay</h2><div class=card>${Object.entries(top).sort((a,b)=>b[1]-a[1]).map(([n,q])=>`<div class=row><span>${esc(n)}</span><b>${q}</b></div>`).join('')||'<span class=mut>Abhi koi order nahi</span>'}</div>
-  <h2>Orders</h2>${o.slice().reverse().map(x=>`<div class=card><div class=row><b>${esc(x.c)}</b><span>Rs ${x.tot} ${x.paid?'✓':'(baqaya)'}</span></div><span class=mut>${x.h} • ${x.items.map(i=>esc(i.n)+'×'+i.q).join(', ')}</span></div>`).join('')}
-  <h2>Backup</h2><div class=grid><button class=g onclick="backup()">Backup lo</button><label class=g style="padding:11px;border-radius:10px;text-align:center;background:#e5e7eb;font-weight:600">Wapis lao<input type=file hidden accept=".json" onchange="restore(this.files[0])"></label></div>`}
+  <h2>Orders</h2>${o.slice().reverse().map(x=>{const d=orderDue(x);return `<div class=card><div class=row><b>${esc(x.c)}</b><span>Rs ${x.tot} ${d?'• Baqaya Rs '+d:'✓'}</span></div><span class=mut>${x.h} • ${x.items.map(i=>esc(i.n)+'×'+i.q).join(', ')}</span></div>`}).join('')}
+  <h2>Backup</h2><div class="grid backup-actions"><button class=g onclick="backup()">Backup lo</button><label class=file-btn>Wapis lao<input type=file hidden accept=".json" onchange="restore(this.files[0])"></label></div>`}
 function draw(){
   document.getElementById('shop').textContent='🍽️ '+S.shop;document.getElementById('dt').textContent=new Date().toLocaleDateString([],{weekday:'long',day:'numeric',month:'long'});
   const T=[['order','🧾','Order'],['menu','🍔','Menu'],['khata','📒','Baqaya'],['hisaab','📊','Hisaab']];
